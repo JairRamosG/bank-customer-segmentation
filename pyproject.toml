@@ -1,0 +1,21 @@
+[project]
+name = "bank-customer-segmentation"
+version = "0.1.0"
+description = "Analítica avanzada y Big Data con PySpark: segmentación, clasificación explicable y dashboard en Grafana"
+readme = "README.md"
+authors = [
+    { name = "JairRamosG" }
+]
+requires-python = ">=3.11"
+dependencies = [
+    "pyspark>=4.3.0",
+]
+
+[build-system]
+requires = ["uv_build>=0.12.5,<0.13.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+]

@@ -22,7 +22,7 @@ derby.log
 spark-warehouse/
 
 # Datos crudos y salidas
-data/
+/data/
 *.parquet
 
 # Entorno y secretos
