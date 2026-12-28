@@ -7,7 +7,6 @@ from pathlib import Path
 from pyspark.sql import DataFrame
 from pyspark.sql import functions as F
 
-# Raíz del repo, independiente del CWD (no depende de dónde corras el script)
 PROJECT_ROOT = Path(__file__).resolve().parent.parent.parent.parent
 PROCESSED_PATH = str(PROJECT_ROOT / "data" / "processed" / "transactions")
 
