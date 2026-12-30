@@ -39,3 +39,34 @@ def filter_valid_features(
     for name in feature_cols:
         condition = condition & F.col(name).isNotNull() & ~F.isnan(F.col(name))
     return df.filter(condition)
+
+def build_pipeline(
+        df: DataFrame,
+        feature_cols: tuple[str, ...] = FEATURE_COLS,
+        raw_vector_col: str = RAW_VECTOR_COL,
+        scaled_vector_col: str = SCALED_VECTOR_COL
+        ) -> Pipeline:
+    """
+    Crear pipeline para calcular versiones logaritmicas de las variables
+    numéricas y despues limpiarle los nulos o NAN. Al final las escala también.
+    """
+
+    assembler = VectorAssembler(
+        inputCols= list[feature_cols],
+        outputCol= raw_vector_col,
+        handleInvalid= "error"
+    )
+
+    scaler = StandardScaler(
+        inputCol = raw_vector_col ,
+        outputCol= scaled_vector_col,
+        withMean= True,
+        withStd= True
+    )
+
+    return Pipeline(
+        stages=[assembler, scaler]
+    )
+
+    df_log = add_log_features(df)
+    df_log_clean = filter_valid_features(df_log)
