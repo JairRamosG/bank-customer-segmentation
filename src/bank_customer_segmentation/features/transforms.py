@@ -27,3 +27,15 @@ def add_log_features(df: DataFrame) -> DataFrame:
             F.when(valid, F.round(F.log1p(value),4)).otherwise(F.lit(None)).cast("double")
         )
     return df
+
+def filter_valid_features(
+        df: DataFrame,
+        feature_cols: tuple[str, ...] = FEATURE_COLS
+        ) -> DataFrame:
+    """
+    Elimina valores tipo NAN o null de ciertas columnas indicadas
+    """
+    condition = F.lit(True)
+    for name in feature_cols:
+        condition = condition & F.col(name).isNotNull() & ~F.isnan(F.col(name))
+    return df.filter(condition)
