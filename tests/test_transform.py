@@ -8,7 +8,7 @@ from bank_customer_segmentation.features.transforms import (
     FEATURE_COLS,
     SCALED_VECTOR_COL,
     add_log_features,
-    build_feature_pipeline,
+    build_pipeline,
     filter_valid_features,
 )
 
@@ -78,7 +78,7 @@ def test_pipeline_outputs_finite_unit_variance_features(spark):
         schema=SCHEMA,
     )
     features = filter_valid_features(add_log_features(df))
-    model = build_feature_pipeline().fit(features)
+    model = build_pipeline(features).fit(features)
     rows = model.transform(features).select(SCALED_VECTOR_COL).collect()
     vectors = [r[SCALED_VECTOR_COL].toArray().tolist() for r in rows]
 
@@ -109,7 +109,7 @@ def test_scaler_is_fitted_on_cold_start_features_only(spark):
         )
     )
 
-    model = build_feature_pipeline().fit(train)
+    model = build_pipeline(train).fit(train)
     scaler = model.stages[1]
     expected_balance = (math.log1p(10.0) + math.log1p(20.0)) / 2
     expected_amount = (math.log1p(1.0) + math.log1p(2.0)) / 2
@@ -141,7 +141,7 @@ def test_pipeline_fit_is_reproducible(spark):
 
     means, stds, outputs = [], [], []
     for _ in range(2):
-        model = build_feature_pipeline().fit(df)
+        model = build_pipeline(df).fit(df)
         scaler = model.stages[1]
         means.append(scaler.mean.toArray().tolist())
         stds.append(scaler.std.toArray().tolist())

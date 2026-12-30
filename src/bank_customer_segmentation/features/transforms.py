@@ -24,7 +24,7 @@ def add_log_features(df: DataFrame) -> DataFrame:
         valid = value.isNotNull() & ~F.isnan(value) & (value >= 0) # bandera
         df = df.withColumn(
             target,
-            F.when(valid, F.round(F.log1p(value),4)).otherwise(F.lit(None)).cast("double")
+            F.when(valid, F.log1p(value)).otherwise(F.lit(None)).cast("double")
         )
     return df
 
@@ -52,7 +52,7 @@ def build_pipeline(
     """
 
     assembler = VectorAssembler(
-        inputCols= list[feature_cols],
+        inputCols= list(feature_cols),
         outputCol= raw_vector_col,
         handleInvalid= "error"
     )
@@ -67,6 +67,3 @@ def build_pipeline(
     return Pipeline(
         stages=[assembler, scaler]
     )
-
-    df_log = add_log_features(df)
-    df_log_clean = filter_valid_features(df_log)
