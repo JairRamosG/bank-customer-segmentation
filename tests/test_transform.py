@@ -4,7 +4,7 @@ import math
 
 import pytest
 
-from bank_customer_segmentation.features.transforms import (
+from bank_customer_segmentation.features.transform_numeric import (
     FEATURE_COLS,
     SCALED_VECTOR_COL,
     add_log_features,
