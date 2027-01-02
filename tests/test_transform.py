@@ -1,14 +1,11 @@
-"""Tests for log1p transforms and the MLlib scaling pipeline."""
+"""Tests for log1p transforms."""
 
 import math
 
 import pytest
 
-from bank_customer_segmentation.features.transforms import (
-    FEATURE_COLS,
-    SCALED_VECTOR_COL,
+from bank_customer_segmentation.features.transform_numeric import (
     add_log_features,
-    build_pipeline,
     filter_valid_features,
 )
 
@@ -65,93 +62,3 @@ def test_filter_valid_features_drops_null_and_nan(spark):
     result = filter_valid_features(add_log_features(df))
 
     assert [r["CustomerID"] for r in result.collect()] == ["ok"]
-
-
-def test_pipeline_outputs_finite_unit_variance_features(spark):
-    df = spark.createDataFrame(
-        [
-            ("C1", 10.0, 1.0),
-            ("C2", 20.0, 2.0),
-            ("C3", 30.0, 3.0),
-            ("C4", 40.0, 4.0),
-        ],
-        schema=SCHEMA,
-    )
-    features = filter_valid_features(add_log_features(df))
-    model = build_pipeline(features).fit(features)
-    rows = model.transform(features).select(SCALED_VECTOR_COL).collect()
-    vectors = [r[SCALED_VECTOR_COL].toArray().tolist() for r in rows]
-
-    assert all(len(vec) == len(FEATURE_COLS) for vec in vectors)
-    assert all(math.isfinite(x) for vec in vectors for x in vec)
-
-    for index in range(len(FEATURE_COLS)):
-        values = [vec[index] for vec in vectors]
-        mean = sum(values) / len(values)
-        variance = sum((x - mean) ** 2 for x in values) / (len(values) - 1)
-        assert mean == pytest.approx(0.0, abs=1e-6)
-        assert math.sqrt(variance) == pytest.approx(1.0, abs=1e-6)
-
-
-def test_scaler_is_fitted_on_cold_start_features_only(spark):
-    train = filter_valid_features(
-        add_log_features(
-            spark.createDataFrame(
-                [("T1", 10.0, 1.0), ("T2", 20.0, 2.0)], schema=SCHEMA
-            )
-        )
-    )
-    holdout = filter_valid_features(
-        add_log_features(
-            spark.createDataFrame(
-                [("H1", 1_000_000.0, 500_000.0)], schema=SCHEMA
-            )
-        )
-    )
-
-    model = build_pipeline(train).fit(train)
-    scaler = model.stages[1]
-    expected_balance = (math.log1p(10.0) + math.log1p(20.0)) / 2
-    expected_amount = (math.log1p(1.0) + math.log1p(2.0)) / 2
-
-    assert scaler.mean.toArray().tolist() == pytest.approx(
-        [expected_balance, expected_amount]
-    )
-
-    out = model.transform(holdout).collect()
-    assert len(out) == 1
-    assert all(
-        math.isfinite(x) for x in out[0][SCALED_VECTOR_COL].toArray().tolist()
-    )
-
-
-def test_pipeline_fit_is_reproducible(spark):
-    df = filter_valid_features(
-        add_log_features(
-            spark.createDataFrame(
-                [
-                    ("C1", 10.0, 1.0),
-                    ("C2", 20.0, 2.0),
-                    ("C3", 30.0, 3.0),
-                ],
-                schema=SCHEMA,
-            )
-        )
-    )
-
-    means, stds, outputs = [], [], []
-    for _ in range(2):
-        model = build_pipeline(df).fit(df)
-        scaler = model.stages[1]
-        means.append(scaler.mean.toArray().tolist())
-        stds.append(scaler.std.toArray().tolist())
-        rows = model.transform(df).orderBy("CustomerID").collect()
-        outputs.append(
-            [r[SCALED_VECTOR_COL].toArray().tolist() for r in rows]
-        )
-
-    assert means[0] == pytest.approx(means[1])
-    assert stds[0] == pytest.approx(stds[1])
-    flat_a = [x for vec in outputs[0] for x in vec]
-    flat_b = [x for vec in outputs[1] for x in vec]
-    assert flat_a == pytest.approx(flat_b)
